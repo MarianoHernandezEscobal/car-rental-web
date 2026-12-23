@@ -1,0 +1,229 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect } from "react";
+
+const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
+
+type ButtonVariant = "primary" | "secondary" | "danger" | "ghost";
+const BTN: Record<ButtonVariant, string> = {
+  primary: "bg-slate-900 text-white hover:bg-slate-700",
+  secondary: "border border-slate-300 bg-white text-slate-800 hover:bg-slate-50",
+  danger: "bg-red-600 text-white hover:bg-red-500",
+  ghost: "text-slate-700 hover:bg-slate-100",
+};
+
+export function Button({
+  variant = "primary",
+  className,
+  loading,
+  children,
+  ...props
+}: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant; loading?: boolean }) {
+  return (
+    <button
+      {...props}
+      disabled={props.disabled || loading}
+      className={cx(
+        "inline-flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50",
+        BTN[variant],
+        className,
+      )}
+    >
+      {loading && <Spinner small />}
+      {children}
+    </button>
+  );
+}
+
+export function LinkButton({
+  href,
+  variant = "primary",
+  className,
+  children,
+}: {
+  href: string;
+  variant?: ButtonVariant;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      className={cx("inline-flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition", BTN[variant], className)}
+    >
+      {children}
+    </Link>
+  );
+}
+
+const inputClass =
+  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 disabled:bg-slate-100";
+
+export function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
+  return <input {...props} className={cx(inputClass, props.className)} />;
+}
+
+export function Textarea(props: React.TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea rows={3} {...props} className={cx(inputClass, props.className)} />;
+}
+
+export function Select({
+  options,
+  placeholder,
+  ...props
+}: React.SelectHTMLAttributes<HTMLSelectElement> & { options: { value: string | number; label: string }[]; placeholder?: string }) {
+  return (
+    <select {...props} className={cx(inputClass, props.className)}>
+      {placeholder !== undefined && <option value="">{placeholder}</option>}
+      {options.map((o) => (
+        <option key={o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+export function Field({ label, hint, children, className }: { label: string; hint?: string; children: React.ReactNode; className?: string }) {
+  return (
+    <label className={cx("flex flex-col gap-1 text-sm", className)}>
+      <span className="font-medium text-slate-700">{label}</span>
+      {children}
+      {hint && <span className="text-xs text-slate-500">{hint}</span>}
+    </label>
+  );
+}
+
+export function Card({ title, actions, children, className }: { title?: string; actions?: React.ReactNode; children: React.ReactNode; className?: string }) {
+  return (
+    <section className={cx("rounded-lg border border-slate-200 bg-white", className)}>
+      {(title || actions) && (
+        <header className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
+          {title && <h2 className="font-semibold text-slate-800">{title}</h2>}
+          {actions}
+        </header>
+      )}
+      <div className="p-4">{children}</div>
+    </section>
+  );
+}
+
+export function Badge({ className, children }: { className?: string; children: React.ReactNode }) {
+  return <span className={cx("inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium", className)}>{children}</span>;
+}
+
+export function PageHeader({ title, subtitle, actions }: { title: string; subtitle?: React.ReactNode; actions?: React.ReactNode }) {
+  return (
+    <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 className="text-2xl font-semibold text-slate-900">{title}</h1>
+        {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
+      </div>
+      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+    </div>
+  );
+}
+
+export function Alert({ children, kind = "error" }: { children: React.ReactNode; kind?: "error" | "info" | "warning" }) {
+  const styles = {
+    error: "border-red-200 bg-red-50 text-red-800",
+    info: "border-sky-200 bg-sky-50 text-sky-800",
+    warning: "border-amber-200 bg-amber-50 text-amber-800",
+  };
+  return <div className={cx("rounded-md border px-3 py-2 text-sm", styles[kind])}>{children}</div>;
+}
+
+export function Spinner({ small }: { small?: boolean }) {
+  return (
+    <span
+      className={cx("inline-block animate-spin rounded-full border-2 border-current border-t-transparent", small ? "h-3.5 w-3.5" : "h-6 w-6 text-slate-400")}
+    />
+  );
+}
+
+export function Loading() {
+  return (
+    <div className="flex justify-center py-16">
+      <Spinner />
+    </div>
+  );
+}
+
+export function Empty({ children }: { children: React.ReactNode }) {
+  return <p className="py-8 text-center text-sm text-slate-500">{children}</p>;
+}
+
+export function Table({ head, children }: { head: React.ReactNode[]; children: React.ReactNode }) {
+  return (
+    <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
+      <table className="w-full text-left text-sm">
+        <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
+          <tr>
+            {head.map((h, i) => (
+              <th key={i} className="whitespace-nowrap px-3 py-2 font-medium">
+                {h}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-slate-100">{children}</tbody>
+      </table>
+    </div>
+  );
+}
+
+export const Td = ({ children, className }: { children?: React.ReactNode; className?: string }) => (
+  <td className={cx("px-3 py-2 align-middle", className)}>{children}</td>
+);
+
+export function Pagination({ page, limit, total, onChange }: { page: number; limit: number; total: number; onChange: (p: number) => void }) {
+  const pages = Math.max(1, Math.ceil(total / limit));
+  if (pages <= 1) return null;
+  return (
+    <div className="mt-3 flex items-center justify-end gap-2 text-sm">
+      <Button variant="secondary" disabled={page <= 1} onClick={() => onChange(page - 1)}>
+        Anterior
+      </Button>
+      <span className="text-slate-600">
+        Página {page} de {pages}
+      </span>
+      <Button variant="secondary" disabled={page >= pages} onClick={() => onChange(page + 1)}>
+        Siguiente
+      </Button>
+    </div>
+  );
+}
+
+export function Modal({ title, open, onClose, children }: { title: string; open: boolean; onClose: () => void; children: React.ReactNode }) {
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open, onClose]);
+  if (!open) return null;
+  return (
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 pt-20" onMouseDown={onClose}>
+      <div className="w-full max-w-lg rounded-lg bg-white shadow-xl" onMouseDown={(e) => e.stopPropagation()}>
+        <header className="flex items-center justify-between border-b px-4 py-3">
+          <h2 className="font-semibold">{title}</h2>
+          <button onClick={onClose} className="text-xl leading-none text-slate-400 hover:text-slate-700" aria-label="Cerrar">
+            ×
+          </button>
+        </header>
+        <div className="p-4">{children}</div>
+      </div>
+    </div>
+  );
+}
+
+/** Fila "etiqueta: valor" para fichas de detalle. */
+export function Info({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col">
+      <dt className="text-xs uppercase text-slate-500">{label}</dt>
+      <dd className="text-sm text-slate-900">{children || "—"}</dd>
+    </div>
+  );
+}
