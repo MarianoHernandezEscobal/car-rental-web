@@ -14,8 +14,11 @@ export type Customer = {
   address: string | null;
   city: string | null;
   country: string | null;
+  company: string | null;
+  nationality: string | null;
   birthDate: string | null;
   licenseNumber: string | null;
+  licenseIssued: string | null;
   licenseExpiry: string | null;
   notes: string | null;
   createdAt: string;
@@ -113,6 +116,8 @@ export type RentalWithBalance = Rental & { paid: number; balance: number };
 export type RentalDetail = RentalWithBalance & {
   payments: Payment[];
   createdBy: { name: string } | null;
+  /** Otro cliente autorizado a manejar el auto. */
+  additionalDriver: Customer | null;
 };
 
 export type RentalMediaStage = "DELIVERY" | "RETURN";

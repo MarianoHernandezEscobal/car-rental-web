@@ -77,7 +77,10 @@ export default function CustomerPage() {
               <Info label="Email">{c.email}</Info>
               <Info label="Nacimiento">{c.birthDate && fmtDate(c.birthDate)}</Info>
               <Info label="Dirección">{[c.address, c.city, c.country].filter(Boolean).join(", ")}</Info>
+              <Info label="Nacionalidad">{c.nationality}</Info>
+              <Info label="Empresa">{c.company}</Info>
               <Info label="Libreta">{c.licenseNumber}</Info>
+              <Info label="Libreta expedida">{c.licenseIssued && fmtDate(c.licenseIssued)}</Info>
               <Info label="Libreta vence">
                 {c.licenseExpiry && <span className={licenseExpired ? "font-medium text-red-600" : ""}>{fmtDate(c.licenseExpiry)}{licenseExpired ? " (vencida)" : ""}</span>}
               </Info>

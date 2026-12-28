@@ -52,6 +52,18 @@ export default function RentalPage() {
     }
   }
 
+  async function openContract(action: (path: string) => Promise<void>, copies: number) {
+    setBusy(true);
+    setActionError(null);
+    try {
+      await action(`/rentals/${id}/contract?copies=${copies}`);
+    } catch (e) {
+      setActionError(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
     <>
       <PageHeader
@@ -66,6 +78,16 @@ export default function RentalPage() {
           <>
             {r.status === "RESERVED" && <Button onClick={() => setModal("deliver")}>Entregar auto</Button>}
             {r.status === "ACTIVE" && <Button onClick={() => setModal("return")}>Registrar devolución</Button>}
+            {r.status !== "CANCELLED" && (
+              <>
+                <Button variant="secondary" disabled={busy} onClick={() => openContract(api.printPdf, 2)}>
+                  Imprimir contrato
+                </Button>
+                <Button variant="secondary" disabled={busy} onClick={() => openContract(api.download, 1)}>
+                  Descargar contrato
+                </Button>
+              </>
+            )}
             {r.status !== "CANCELLED" && r.status !== "COMPLETED" && (
               <LinkButton variant="secondary" href={`/alquileres/${r.id}/editar`}>
                 Editar
@@ -100,6 +122,17 @@ export default function RentalPage() {
                 </span>
                 {r.customer.licenseExpiry && <span className="block text-xs text-slate-500">Libreta vence {fmtDate(r.customer.licenseExpiry)}</span>}
               </Info>
+              {r.additionalDriver && (
+                <Info label="Conductor adicional">
+                  <Link href={`/clientes/${r.additionalDriver.id}`} className="font-medium hover:underline">
+                    {r.additionalDriver.firstName} {r.additionalDriver.lastName}
+                  </Link>
+                  <span className="block text-xs text-slate-500">
+                    {DOCUMENT_TYPE[r.additionalDriver.documentType]} {r.additionalDriver.documentNumber}
+                    {r.additionalDriver.phone ? ` · ${r.additionalDriver.phone}` : ""}
+                  </span>
+                </Info>
+              )}
               <Info label="Vehículo">
                 <Link href={`/vehiculos/${r.vehicle.id}`} className="font-medium hover:underline">
                   {r.vehicle.brand} {r.vehicle.model}

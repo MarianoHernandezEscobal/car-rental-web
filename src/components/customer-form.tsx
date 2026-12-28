@@ -19,8 +19,11 @@ const EMPTY: FormValues = {
   address: "",
   city: "",
   country: "Uruguay",
+  company: "",
+  nationality: "",
   birthDate: "",
   licenseNumber: "",
+  licenseIssued: "",
   licenseExpiry: "",
   notes: "",
 };
@@ -82,7 +85,9 @@ export function CustomerForm({ customer, onSaved }: { customer?: Customer; onSav
         <Field label="Fecha de nacimiento">
           <Input type="date" value={values.birthDate ?? ""} onChange={set("birthDate")} />
         </Field>
-        <div />
+        <Field label="Nacionalidad">
+          <Input maxLength={60} value={values.nationality ?? ""} onChange={set("nationality")} />
+        </Field>
         <Field label="Dirección">
           <Input value={values.address ?? ""} onChange={set("address")} />
         </Field>
@@ -92,9 +97,14 @@ export function CustomerForm({ customer, onSaved }: { customer?: Customer; onSav
         <Field label="País">
           <Input value={values.country ?? ""} onChange={set("country")} />
         </Field>
-        <div />
+        <Field label="Empresa">
+          <Input maxLength={120} value={values.company ?? ""} onChange={set("company")} />
+        </Field>
         <Field label="N° de libreta de conducir">
           <Input value={values.licenseNumber ?? ""} onChange={set("licenseNumber")} />
+        </Field>
+        <Field label="Expedición de la libreta">
+          <Input type="date" value={values.licenseIssued ?? ""} onChange={set("licenseIssued")} />
         </Field>
         <Field label="Vencimiento de la libreta" hint="Si vence antes de la devolución, no deja reservar">
           <Input type="date" value={values.licenseExpiry ?? ""} onChange={set("licenseExpiry")} />

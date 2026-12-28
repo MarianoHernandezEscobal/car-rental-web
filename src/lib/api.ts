@@ -125,6 +125,31 @@ async function download(path: string, query?: Query): Promise<void> {
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
+const PRINT_FRAME_ID = "gema-print";
+
+/** Abre la ventana de impresión del navegador con un PDF protegido, sin descargarlo. */
+async function printPdf(path: string): Promise<void> {
+  const url = await blobUrl(path);
+
+  // Se limpia recién en la impresión siguiente: sacarlo antes puede cortar la que está en curso.
+  const previous = document.getElementById(PRINT_FRAME_ID) as HTMLIFrameElement | null;
+  if (previous) {
+    URL.revokeObjectURL(previous.src);
+    previous.remove();
+  }
+
+  const frame = document.createElement("iframe");
+  frame.id = PRINT_FRAME_ID;
+  // Sin tamaño en vez de display:none, porque algunos navegadores no imprimen un iframe oculto.
+  frame.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0";
+  frame.onload = () => {
+    frame.contentWindow?.focus();
+    frame.contentWindow?.print();
+  };
+  frame.src = url;
+  document.body.appendChild(frame);
+}
+
 export const api = {
   get: <T>(path: string, query?: Query) => request<T>("GET", path, undefined, query),
   post: <T>(path: string, body?: unknown) => request<T>("POST", path, body ?? {}),
@@ -134,6 +159,7 @@ export const api = {
   putFile,
   blobUrl,
   download,
+  printPdf,
 };
 
 export const errorMessage = (e: unknown) => (e instanceof Error ? e.message : "Ocurrió un error");

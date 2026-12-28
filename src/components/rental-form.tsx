@@ -25,6 +25,7 @@ export function RentalForm({ rental, initialCustomer, initialVehicleId, initialS
   const [customer, setCustomer] = useState<Parameters<typeof CustomerPicker>[0]["value"]>(
     rental ? (rental.customer as Customer) : initialCustomer ?? null,
   );
+  const [driver, setDriver] = useState<Parameters<typeof CustomerPicker>[0]["value"]>(rental?.additionalDriver ?? null);
   const [startAt, setStartAt] = useState(rental ? toInputDateTime(rental.startAt) : initialStart ?? "");
   const [endAt, setEndAt] = useState(rental ? toInputDateTime(rental.endAt) : initialEnd ?? "");
   const [vehicleId, setVehicleId] = useState<number | "">(rental?.vehicleId ?? initialVehicleId ?? "");
@@ -119,6 +120,7 @@ export function RentalForm({ rental, initialCustomer, initialVehicleId, initialS
     e.preventDefault();
     setError(null);
     if (!locked && !customer) return setError("Elegí un cliente");
+    if (!locked && driver && driver.id === customer?.id) return setError("El conductor adicional tiene que ser otra persona");
     if (!locked && vehicleId === "") return setError("Elegí un vehículo");
     setSaving(true);
     const common = {
@@ -132,6 +134,7 @@ export function RentalForm({ rental, initialCustomer, initialVehicleId, initialS
       : {
           ...common,
           customerId: customer!.id,
+          additionalDriverId: driver?.id ?? null,
           vehicleId,
           startAt: startIso,
           endAt: endIso,
@@ -155,6 +158,11 @@ export function RentalForm({ rental, initialCustomer, initialVehicleId, initialS
 
         <Card title="Cliente">
           <CustomerPicker value={customer} onChange={setCustomer} disabled={locked} />
+        </Card>
+
+        <Card title="Conductor adicional (opcional)">
+          <CustomerPicker value={driver} onChange={setDriver} disabled={locked} />
+          <p className="mt-2 text-xs text-slate-500">Sale en el contrato. Se guarda como un cliente más, con su libreta y documentos.</p>
         </Card>
 
         <Card title="Fechas y vehículo">
