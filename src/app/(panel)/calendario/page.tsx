@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { Alert, Button, LinkButton, Loading, PageHeader, Select } from "@/components/ui";
+import { RentalForm } from "@/components/rental-form";
+import { Alert, Button, Loading, Modal, PageHeader, Select } from "@/components/ui";
+import { VehiclePhoto } from "@/components/vehicle-photo";
 import { api } from "@/lib/api";
-import { addDays, CATEGORY, fmtDateTime, localDay, RENTAL_STATUS, RENTAL_STATUS_COLOR, rentalCode } from "@/lib/format";
+import { addDays, CATEGORY, fmtDateTime, localDay, RENTAL_STATUS, RENTAL_STATUS_COLOR, rentalCode, toInputDateTime } from "@/lib/format";
 import type { Rental, Vehicle } from "@/lib/types";
 import { useApi } from "@/lib/use-api";
 
@@ -12,6 +14,10 @@ type CalendarData = { from: string; to: string; vehicles: Vehicle[]; rentals: Re
 
 const WEEKDAYS = ["Do", "Lu", "Ma", "Mi", "Ju", "Vi", "Sá"];
 const DAY_WIDTH = 44; // px por día
+const NAME_WIDTH = 230; // px de la columna de vehículos
+const DAY_MS = 86_400_000;
+
+type NewRental = { vehicle?: Vehicle; start?: string; end?: string };
 
 /** Guía de fechas: una fila por auto, una columna por día y una barra por alquiler. */
 export default function CalendarPage() {
@@ -20,7 +26,9 @@ export default function CalendarPage() {
   const to = addDays(from, span - 1);
   const today = localDay();
 
-  const { data, error, loading } = useApi(() => api.get<CalendarData>("/rentals/calendar", { from, to }), [from, to]);
+  const [creating, setCreating] = useState<NewRental | null>(null);
+
+  const { data, error, loading, reload } = useApi(() => api.get<CalendarData>("/rentals/calendar", { from, to }), [from, to]);
 
   const days = useMemo(() => Array.from({ length: span }, (_, i) => addDays(from, i)), [from, span]);
   const byVehicle = useMemo(() => {
@@ -40,8 +48,8 @@ export default function CalendarPage() {
     <>
       <PageHeader
         title="Calendario"
-        subtitle="Ocupación de cada auto por día. Tocá una barra para ver el alquiler."
-        actions={<LinkButton href="/alquileres/nuevo">Nuevo alquiler</LinkButton>}
+        subtitle="Ocupación de cada auto por día. Tocá un día libre para reservar o una barra para ver el alquiler."
+        actions={<Button onClick={() => setCreating({})}>Nuevo alquiler</Button>}
       />
 
       <div className="mb-4 flex flex-wrap items-center gap-2">
@@ -85,10 +93,10 @@ export default function CalendarPage() {
         <Loading />
       ) : (
         <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-          <div style={{ minWidth: 200 + span * DAY_WIDTH }}>
+          <div style={{ minWidth: NAME_WIDTH + span * DAY_WIDTH }}>
             {/* Encabezado de días */}
             <div className="sticky top-0 z-10 flex border-b border-slate-200 bg-slate-50 text-xs">
-              <div className="sticky left-0 z-20 w-[200px] shrink-0 border-r border-slate-200 bg-slate-50 px-3 py-2 font-medium text-slate-500">
+              <div style={{ width: NAME_WIDTH }} className="sticky left-0 z-20 shrink-0 border-r border-slate-200 bg-slate-50 px-3 py-2 font-medium text-slate-500">
                 Vehículo
               </div>
               {days.map((d) => {
@@ -112,25 +120,37 @@ export default function CalendarPage() {
               <div key={v.id} className="flex border-b border-slate-100 last:border-b-0">
                 <Link
                   href={`/vehiculos/${v.id}`}
-                  className="sticky left-0 z-10 w-[200px] shrink-0 border-r border-slate-200 bg-white px-3 py-2 hover:bg-slate-50"
+                  style={{ width: NAME_WIDTH }}
+                  className="sticky left-0 z-10 flex shrink-0 items-center gap-3 border-r border-slate-200 bg-white px-3 hover:bg-slate-50"
                 >
-                  <p className="truncate text-sm font-medium">
-                    {v.brand} {v.model}
-                  </p>
-                  <p className="text-xs text-slate-500">
-                    {v.plate} · {CATEGORY[v.category]}
-                    {v.status === "MAINTENANCE" && <span className="text-amber-700"> · En taller</span>}
-                  </p>
+                  <VehiclePhoto vehicle={v} className="h-12 w-16" />
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">
+                      {v.brand} {v.model}
+                    </p>
+                    <p className="text-xs text-slate-500">
+                      {v.plate} · {CATEGORY[v.category]}
+                      {v.status === "MAINTENANCE" && <span className="text-amber-700"> · En taller</span>}
+                    </p>
+                  </div>
                 </Link>
-                <div className="relative" style={{ width: span * DAY_WIDTH, height: 48 }}>
+                <div className="relative" style={{ width: span * DAY_WIDTH, height: 64 }}>
                   {/* Grilla */}
                   <div className="absolute inset-0 flex">
                     {days.map((d) => (
-                      <div
+                      <button
                         key={d}
+                        type="button"
+                        // Fuera del recorrido con Tab (serían cientos): con teclado se usa "Nuevo alquiler".
+                        tabIndex={-1}
+                        disabled={v.status !== "AVAILABLE"}
+                        aria-label={`Reservar ${v.brand} ${v.model} el ${d.slice(8)}/${d.slice(5, 7)}`}
+                        onClick={() => setCreating({ vehicle: v, ...proposeDates(d, byVehicle.get(v.id) ?? []) })}
                         style={{ width: DAY_WIDTH }}
-                        className={`shrink-0 border-r border-slate-100 ${d === today ? "bg-sky-50" : ""} ${v.status === "MAINTENANCE" ? "bg-amber-50/60" : ""}`}
-                      />
+                        className={`group shrink-0 border-r border-slate-100 enabled:cursor-pointer enabled:hover:bg-emerald-50 ${d === today ? "bg-sky-50" : ""} ${v.status === "MAINTENANCE" ? "bg-amber-50/60" : ""}`}
+                      >
+                        <span className="hidden text-lg text-emerald-600 group-enabled:group-hover:inline">+</span>
+                      </button>
                     ))}
                   </div>
                   {/* Alquileres */}
@@ -140,9 +160,9 @@ export default function CalendarPage() {
                       <Link
                         key={r.id}
                         href={`/alquileres/${r.id}`}
-                        title={`${rentalCode(r.id)} · ${r.customer.firstName} ${r.customer.lastName}\n${fmtDateTime(r.startAt)} → ${fmtDateTime(r.endAt)}\n${RENTAL_STATUS[r.status]}`}
+                        title={`${rentalCode(r.id)} · ${r.customer.firstName} ${r.customer.lastName}${r.customer.nickname ? ` “${r.customer.nickname}”` : ""}\n${fmtDateTime(r.startAt)} → ${fmtDateTime(r.endAt)}\n${RENTAL_STATUS[r.status]}`}
                         style={{ left, width }}
-                        className={`absolute top-2 flex h-8 items-center overflow-hidden rounded border px-2 text-xs font-medium shadow-sm hover:brightness-95 ${RENTAL_STATUS_COLOR[r.status]}`}
+                        className={`absolute top-4 flex h-8 items-center overflow-hidden rounded border px-2 text-xs font-medium shadow-sm hover:brightness-95 ${RENTAL_STATUS_COLOR[r.status]}`}
                       >
                         <span className="truncate">
                           {r.customer.firstName} {r.customer.lastName}
@@ -157,8 +177,42 @@ export default function CalendarPage() {
           </div>
         </div>
       )}
+
+      <Modal
+        title={creating?.vehicle ? `Nuevo alquiler · ${creating.vehicle.brand} ${creating.vehicle.model} (${creating.vehicle.plate})` : "Nuevo alquiler"}
+        open={!!creating}
+        onClose={() => setCreating(null)}
+        wide
+      >
+        <RentalForm
+          initialVehicleId={creating?.vehicle?.id}
+          initialStart={creating?.start}
+          initialEnd={creating?.end}
+          onSaved={() => {
+            setCreating(null);
+            reload();
+          }}
+        />
+      </Modal>
     </>
   );
+}
+
+/**
+ * Fechas propuestas al tocar un día: de 10:00 a 10:00 del día siguiente.
+ * Si ese día vuelve el auto más tarde, arranca cuando vuelve; si sale antes, termina cuando sale.
+ */
+function proposeDates(day: string, rentals: Rental[]) {
+  const busy = rentals
+    .filter((r) => r.status === "RESERVED" || r.status === "ACTIVE")
+    .map((r) => ({ start: Date.parse(r.startAt), end: Date.parse(r.endAt) }))
+    .sort((a, b) => a.start - b.start);
+  let start = new Date(`${day}T10:00`).getTime();
+  const dayEnd = new Date(`${day}T23:59`).getTime();
+  for (const b of busy) if (b.start <= start && b.end > start && b.end <= dayEnd) start = b.end;
+  const next = busy.find((b) => b.start > start);
+  const end = Math.min(start + DAY_MS, next?.start ?? Infinity);
+  return { start: toInputDateTime(new Date(start).toISOString()), end: toInputDateTime(new Date(end).toISOString()) };
 }
 
 /** Días (con decimales) entre el inicio del día `from` y un instante, en hora de Uruguay. */

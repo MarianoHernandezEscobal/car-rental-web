@@ -6,6 +6,7 @@ export type Customer = {
   id: number;
   firstName: string;
   lastName: string;
+  nickname: string | null;
   documentType: DocumentType;
   documentNumber: string;
   email: string | null;
@@ -51,6 +52,8 @@ export type Vehicle = {
   dailyRate: number;
   status: VehicleStatus;
   notes: string | null;
+  /** Nombre del archivo de la foto; cambia con cada foto nueva. */
+  photo: string | null;
   rentedNow?: boolean;
 };
 
@@ -84,6 +87,8 @@ export type Rental = {
   status: RentalStatus;
   currency: string;
   days: number;
+  /** Se acordó el total, no un precio por día. */
+  fixedPrice: boolean;
   dailyRate: number;
   baseAmount: number;
   extras: ExtraCharge[];
@@ -126,6 +131,8 @@ export type RentalMediaList = { keep: boolean; retentionDays: number; expiresAt:
 
 export type Quote = {
   days: number;
+  /** Se acordó el total, no un precio por día. */
+  fixedPrice: boolean;
   dailyRate: number;
   baseAmount: number;
   extrasAmount: number;

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { api, errorMessage } from "@/lib/api";
 import { CATEGORY, FUEL, options, TRANSMISSION, VEHICLE_STATUS } from "@/lib/format";
 import type { Vehicle } from "@/lib/types";
+import { uploadVehiclePhoto } from "./vehicle-photo";
 import { Alert, Button, Field, Input, Select, Textarea } from "./ui";
 
 type FormValues = {
@@ -38,6 +39,7 @@ export function VehicleForm({ vehicle, onSaved }: { vehicle?: Vehicle; onSaved: 
     status: vehicle?.status ?? "AVAILABLE",
     notes: vehicle?.notes ?? "",
   });
+  const [photo, setPhoto] = useState<File | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const set = (k: keyof FormValues) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
@@ -49,7 +51,10 @@ export function VehicleForm({ vehicle, onSaved }: { vehicle?: Vehicle; onSaved: 
     setError(null);
     const body = { ...v, year: Number(v.year), seats: Number(v.seats), mileage: Number(v.mileage), dailyRate: Number(v.dailyRate) };
     try {
-      onSaved(vehicle ? await api.patch<Vehicle>(`/vehicles/${vehicle.id}`, body) : await api.post<Vehicle>("/vehicles", body));
+      const saved = vehicle ? await api.patch<Vehicle>(`/vehicles/${vehicle.id}`, body) : await api.post<Vehicle>("/vehicles", body);
+      // El auto ya quedó guardado: si falla la foto se avisa y se sigue, para no crearlo dos veces.
+      if (photo) await uploadVehiclePhoto(saved.id, photo).catch((err) => alert(`El vehículo se guardó, pero la foto no: ${errorMessage(err)}. Podés agregarla desde su ficha.`));
+      onSaved(saved);
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -101,6 +106,11 @@ export function VehicleForm({ vehicle, onSaved }: { vehicle?: Vehicle; onSaved: 
       <Field label="Notas (seguro, service, detalles…)">
         <Textarea value={v.notes} onChange={set("notes")} />
       </Field>
+      {!vehicle && (
+        <Field label="Foto">
+          <Input type="file" accept="image/*" onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
+        </Field>
+      )}
       <div className="flex justify-end">
         <Button type="submit" loading={saving}>
           {vehicle ? "Guardar cambios" : "Crear vehículo"}

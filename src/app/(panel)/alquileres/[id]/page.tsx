@@ -92,6 +92,7 @@ export default function RentalPage() {
               <Info label="Cliente">
                 <Link href={`/clientes/${r.customer.id}`} className="font-medium hover:underline">
                   {r.customer.firstName} {r.customer.lastName}
+                  {r.customer.nickname && <span className="font-normal text-slate-500"> “{r.customer.nickname}”</span>}
                 </Link>
                 <span className="block text-xs text-slate-500">
                   {r.customer.documentType && DOCUMENT_TYPE[r.customer.documentType]} {r.customer.documentNumber}
@@ -185,7 +186,7 @@ export default function RentalPage() {
             title="Importe"
             actions={r.status !== "CANCELLED" && <Button variant="secondary" onClick={() => setModal("charge")}>Agregar cargo</Button>}
           >
-            <Row label={`${r.days} día${r.days === 1 ? "" : "s"} × ${money(r.dailyRate, cur)}`} value={money(r.baseAmount, cur)} />
+            <Row label={`${r.days} día${r.days === 1 ? "" : "s"}${r.fixedPrice ? " · precio total" : ` × ${money(r.dailyRate, cur)}`}`} value={money(r.baseAmount, cur)} />
             {r.extras.map((e) => (
               <div key={e.id} className="flex items-center gap-2">
                 <Row className="flex-1" label={e.description || CHARGE_TYPE[e.type]} value={money(e.amount, cur)} />
@@ -209,7 +210,7 @@ export default function RentalPage() {
               className={r.balance > 0 ? "text-red-600" : r.balance < 0 ? "text-amber-600" : "text-emerald-700"}
             />
           </Card>
-          <Card title="Facturación">
+          <Card tone={r.invoiced ? "emerald" : "rose"} title={r.invoiced ? "Facturado" : "Sin facturar"}>
             <label className="flex items-center gap-2 text-sm">
               <input
                 type="checkbox"

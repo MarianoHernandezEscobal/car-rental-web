@@ -20,7 +20,7 @@ export default function CustomersPage() {
     <>
       <PageHeader title="Clientes" actions={<LinkButton href="/clientes/nuevo">Nuevo cliente</LinkButton>} />
       <Input
-        placeholder="Buscar por nombre, documento, teléfono o email…"
+        placeholder="Buscar por nombre, sobrenombre, documento, teléfono o email…"
         value={search}
         onChange={(e) => {
           setSearch(e.target.value);
@@ -43,6 +43,7 @@ export default function CustomersPage() {
                     <Link href={`/clientes/${c.id}`} className="font-medium hover:underline">
                       {c.lastName}, {c.firstName}
                     </Link>
+                    {c.nickname && <span className="font-normal text-slate-500"> “{c.nickname}”</span>}
                   </Td>
                   <Td>
                     {DOCUMENT_TYPE[c.documentType]} {c.documentNumber}

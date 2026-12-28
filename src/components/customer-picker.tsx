@@ -8,7 +8,7 @@ import { useDebounced } from "@/lib/use-debounced";
 import { CustomerForm } from "./customer-form";
 import { Button, Input, Modal } from "./ui";
 
-type Picked = Pick<Customer, "id" | "firstName" | "lastName" | "documentType" | "documentNumber" | "licenseExpiry">;
+type Picked = Pick<Customer, "id" | "firstName" | "lastName" | "nickname" | "documentType" | "documentNumber" | "licenseExpiry">;
 
 /** Buscador de clientes con opción de crear uno nuevo sin salir del formulario. */
 export function CustomerPicker({ value, onChange, disabled }: { value: Picked | null; onChange: (c: Picked | null) => void; disabled?: boolean }) {
@@ -32,7 +32,8 @@ export function CustomerPicker({ value, onChange, disabled }: { value: Picked | 
         <span>
           <strong>
             {value.firstName} {value.lastName}
-          </strong>{" "}
+          </strong>
+          {value.nickname && <span className="font-normal text-slate-500"> “{value.nickname}”</span>}{" "}
           · {DOCUMENT_TYPE[value.documentType]} {value.documentNumber}
         </span>
         {!disabled && (
@@ -47,7 +48,7 @@ export function CustomerPicker({ value, onChange, disabled }: { value: Picked | 
   return (
     <div className="relative">
       <div className="flex gap-2">
-        <Input placeholder="Buscar cliente por nombre o documento…" value={search} onChange={(e) => setSearch(e.target.value)} disabled={disabled} />
+        <Input placeholder="Buscar cliente por nombre, sobrenombre o documento…" value={search} onChange={(e) => setSearch(e.target.value)} disabled={disabled} />
         <Button type="button" variant="secondary" onClick={() => setCreating(true)} disabled={disabled}>
           Nuevo
         </Button>
@@ -66,7 +67,8 @@ export function CustomerPicker({ value, onChange, disabled }: { value: Picked | 
               >
                 <strong>
                   {c.lastName}, {c.firstName}
-                </strong>{" "}
+                </strong>
+                {c.nickname && <span className="font-normal text-slate-500"> “{c.nickname}”</span>}{" "}
                 · {DOCUMENT_TYPE[c.documentType]} {c.documentNumber}
               </button>
             </li>

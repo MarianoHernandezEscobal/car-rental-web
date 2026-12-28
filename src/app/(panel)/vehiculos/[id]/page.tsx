@@ -6,6 +6,7 @@ import { useState } from "react";
 import { RentalStatusBadge, VehicleStatusBadge } from "@/components/status";
 import { Alert, Button, Card, Empty, Info, LinkButton, Loading, PageHeader, Table, Td } from "@/components/ui";
 import { VehicleExpenses } from "@/components/vehicle-expenses";
+import { VehiclePhotoEditor } from "@/components/vehicle-photo";
 import { VehicleForm } from "@/components/vehicle-form";
 import { api, errorMessage } from "@/lib/api";
 import { CATEGORY, FUEL, fmtDateTime, money, rentalCode, TRANSMISSION } from "@/lib/format";
@@ -77,22 +78,25 @@ export default function VehiclePage() {
               }}
             />
           ) : (
-            <dl className="grid gap-4 sm:grid-cols-4">
-              <Info label="Categoría">{CATEGORY[v.category]}</Info>
-              <Info label="Transmisión">{TRANSMISSION[v.transmission]}</Info>
-              <Info label="Combustible">{FUEL[v.fuel]}</Info>
-              <Info label="Plazas">{v.seats}</Info>
-              <Info label="Color">{v.color}</Info>
-              <Info label="Kilometraje">{v.mileage.toLocaleString("es-UY")} km</Info>
-              <Info label="Precio por día">{money(v.dailyRate)}</Info>
-              {v.notes && (
-                <div className="sm:col-span-4">
-                  <Info label="Notas">
-                    <span className="whitespace-pre-wrap">{v.notes}</span>
-                  </Info>
-                </div>
-              )}
-            </dl>
+            <div className="grid gap-6 md:grid-cols-[260px_1fr]">
+              <VehiclePhotoEditor vehicle={v} onChange={reload} />
+              <dl className="grid content-start gap-4 sm:grid-cols-3">
+                <Info label="Categoría">{CATEGORY[v.category]}</Info>
+                <Info label="Transmisión">{TRANSMISSION[v.transmission]}</Info>
+                <Info label="Combustible">{FUEL[v.fuel]}</Info>
+                <Info label="Plazas">{v.seats}</Info>
+                <Info label="Color">{v.color}</Info>
+                <Info label="Kilometraje">{v.mileage.toLocaleString("es-UY")} km</Info>
+                <Info label="Precio por día">{money(v.dailyRate)}</Info>
+                {v.notes && (
+                  <div className="sm:col-span-3">
+                    <Info label="Notas">
+                      <span className="whitespace-pre-wrap">{v.notes}</span>
+                    </Info>
+                  </div>
+                )}
+              </dl>
+            </div>
           )}
         </Card>
 

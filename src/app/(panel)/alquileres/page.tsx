@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { RentalStatusBadge } from "@/components/status";
+import { InvoicedBadge, RentalStatusBadge } from "@/components/status";
 import { Alert, Empty, Input, LinkButton, Loading, PageHeader, Pagination, Select, Table, Td } from "@/components/ui";
 import { api } from "@/lib/api";
 import { fmtDateTime, money, options, RENTAL_STATUS, rentalCode } from "@/lib/format";
@@ -83,6 +83,7 @@ function RentalsList() {
                   </Td>
                   <Td>
                     {r.customer.firstName} {r.customer.lastName}
+                    {r.customer.nickname && <span className="font-normal text-slate-500"> “{r.customer.nickname}”</span>}
                   </Td>
                   <Td>
                     {r.vehicle.brand} {r.vehicle.model} <span className="text-slate-500">· {r.vehicle.plate}</span>
@@ -91,7 +92,9 @@ function RentalsList() {
                   <Td className="whitespace-nowrap">{fmtDateTime(r.endAt)}</Td>
                   <Td className="whitespace-nowrap">{money(r.total, r.currency)}</Td>
                   <Td className="whitespace-nowrap">{r.status === "CANCELLED" ? "—" : money(r.balance, r.currency)}</Td>
-                  <Td>{r.invoiced ? "Sí" : "No"}</Td>
+                  <Td>
+                    <InvoicedBadge invoiced={r.invoiced} />
+                  </Td>
                   <Td>
                     <RentalStatusBadge status={r.status} />
                   </Td>

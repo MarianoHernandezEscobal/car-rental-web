@@ -40,7 +40,7 @@ export default function CustomerPage() {
     <>
       <PageHeader
         title={`${c.firstName} ${c.lastName}`}
-        subtitle={`${DOCUMENT_TYPE[c.documentType]} ${c.documentNumber}`}
+        subtitle={`${c.nickname ? `“${c.nickname}” · ` : ""}${DOCUMENT_TYPE[c.documentType]} ${c.documentNumber}`}
         actions={
           <>
             <LinkButton href={`/alquileres/nuevo?customerId=${c.id}`}>Nuevo alquiler</LinkButton>

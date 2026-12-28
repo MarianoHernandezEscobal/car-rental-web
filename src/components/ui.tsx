@@ -1,7 +1,8 @@
 "use client";
 
+import { createPortal } from "react-dom";
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
@@ -95,12 +96,23 @@ export function Field({ label, hint, children, className }: { label: string; hin
   );
 }
 
-export function Card({ title, actions, children, className }: { title?: string; actions?: React.ReactNode; children: React.ReactNode; className?: string }) {
+export type Tone = "orange" | "sky" | "violet" | "rose" | "emerald";
+const CARD_TONE: Record<Tone, { card: string; header: string; title: string }> = {
+  orange: { card: "border-orange-300 border-t-4 border-t-orange-500", header: "border-orange-200 bg-orange-50", title: "text-orange-900" },
+  sky: { card: "border-sky-300 border-t-4 border-t-sky-500", header: "border-sky-200 bg-sky-50", title: "text-sky-900" },
+  violet: { card: "border-violet-300 border-t-4 border-t-violet-500", header: "border-violet-200 bg-violet-50", title: "text-violet-900" },
+  rose: { card: "border-rose-300 border-t-4 border-t-rose-500", header: "border-rose-200 bg-rose-50", title: "text-rose-900" },
+  emerald: { card: "border-emerald-300 border-t-4 border-t-emerald-500", header: "border-emerald-200 bg-emerald-50", title: "text-emerald-900" },
+};
+
+/** `tone` le da color a la tarjeta, para distinguirla de las demás de un vistazo. */
+export function Card({ title, actions, children, className, tone }: { title?: React.ReactNode; actions?: React.ReactNode; children: React.ReactNode; className?: string; tone?: Tone }) {
+  const t = tone && CARD_TONE[tone];
   return (
-    <section className={cx("rounded-lg border border-slate-200 bg-white", className)}>
+    <section className={cx("rounded-lg border bg-white", t ? t.card : "border-slate-200", className)}>
       {(title || actions) && (
-        <header className="flex items-center justify-between gap-2 border-b border-slate-100 px-4 py-3">
-          {title && <h2 className="font-semibold text-slate-800">{title}</h2>}
+        <header className={cx("flex items-center justify-between gap-2 rounded-t-md border-b px-4 py-3", t ? t.header : "border-slate-100")}>
+          {title && <h2 className={cx("font-semibold", t ? t.title : "text-slate-800")}>{title}</h2>}
           {actions}
         </header>
       )}
@@ -195,26 +207,46 @@ export function Pagination({ page, limit, total, onChange }: { page: number; lim
   );
 }
 
-export function Modal({ title, open, onClose, children }: { title: string; open: boolean; onClose: () => void; children: React.ReactNode }) {
+// Modales abiertos, del primero al último: Escape cierra solo el de arriba.
+const openModals: symbol[] = [];
+
+/** `wide` es para formularios largos: no se cierra al tocar afuera, para no perder lo cargado. */
+export function Modal({ title, open, onClose, wide, children }: { title: string; open: boolean; onClose: () => void; wide?: boolean; children: React.ReactNode }) {
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
+    const id = Symbol();
+    openModals.push(id);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && openModals.at(-1) === id && close.current();
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+    return () => {
+      openModals.splice(openModals.indexOf(id), 1);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
   if (!open) return null;
-  return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 pt-20" onMouseDown={onClose}>
-      <div className="w-full max-w-lg rounded-lg bg-white shadow-xl" onMouseDown={(e) => e.stopPropagation()}>
+  // Va directo en <body> para que un formulario dentro del modal no quede anidado en el de la página.
+  // React propaga los eventos igual a través del portal: se frena el submit para no enviar también ese otro.
+  return createPortal(
+    <div
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 pt-20"
+      onMouseDown={wide ? undefined : onClose}
+      onSubmit={(e) => e.stopPropagation()}
+    >
+      <div className={cx("w-full rounded-lg bg-white shadow-xl", wide ? "max-w-6xl" : "max-w-lg")} onMouseDown={(e) => e.stopPropagation()}>
         <header className="flex items-center justify-between border-b px-4 py-3">
           <h2 className="font-semibold">{title}</h2>
-          <button onClick={onClose} className="text-xl leading-none text-slate-400 hover:text-slate-700" aria-label="Cerrar">
+          <button type="button" onClick={onClose} className="text-xl leading-none text-slate-400 hover:text-slate-700" aria-label="Cerrar">
             ×
           </button>
         </header>
         <div className="p-4">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

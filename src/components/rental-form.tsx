@@ -12,20 +12,25 @@ type Props = {
   rental?: RentalDetail;
   initialCustomer?: Customer | null;
   initialVehicleId?: number;
+  /** Fechas propuestas, en el formato de datetime-local. */
+  initialStart?: string;
+  initialEnd?: string;
   onSaved: (r: RentalDetail) => void;
 };
 
 /** Alta y edición de alquileres. Con el auto ya entregado solo deja cambiar notas, lugares y si está facturado. */
-export function RentalForm({ rental, initialCustomer, initialVehicleId, onSaved }: Props) {
+export function RentalForm({ rental, initialCustomer, initialVehicleId, initialStart, initialEnd, onSaved }: Props) {
   const locked = !!rental && rental.status !== "RESERVED";
 
   const [customer, setCustomer] = useState<Parameters<typeof CustomerPicker>[0]["value"]>(
     rental ? (rental.customer as Customer) : initialCustomer ?? null,
   );
-  const [startAt, setStartAt] = useState(toInputDateTime(rental?.startAt));
-  const [endAt, setEndAt] = useState(toInputDateTime(rental?.endAt));
+  const [startAt, setStartAt] = useState(rental ? toInputDateTime(rental.startAt) : initialStart ?? "");
+  const [endAt, setEndAt] = useState(rental ? toInputDateTime(rental.endAt) : initialEnd ?? "");
   const [vehicleId, setVehicleId] = useState<number | "">(rental?.vehicleId ?? initialVehicleId ?? "");
   const [dailyRate, setDailyRate] = useState(rental ? String(rental.dailyRate) : "");
+  const [fixedPrice, setFixedPrice] = useState(rental?.fixedPrice ?? false);
+  const [agreedTotal, setAgreedTotal] = useState(rental ? String(rental.baseAmount) : "");
   const [invoiced, setInvoiced] = useState(rental?.invoiced ?? false);
   const [initialPayment, setInitialPayment] = useState("");
   const [initialPaymentMethod, setInitialPaymentMethod] = useState<PaymentMethod>("CASH");
@@ -48,27 +53,42 @@ export function RentalForm({ rental, initialCustomer, initialVehicleId, onSaved 
     if (locked || !datesOk) return setVehicles([]);
     api
       .get<Vehicle[]>("/vehicles/available", { startAt: startIso, endAt: endIso, excludeRentalId: rental?.id })
-      .then(setVehicles)
+      .then((free) => {
+        setVehicles(free);
+        // Auto ya elegido al abrir el formulario: propone su precio.
+        const chosen = !rental && free.find((v) => v.id === vehicleId);
+        if (chosen) setDailyRate((rate) => rate || String(chosen.dailyRate));
+      })
       .catch(() => setVehicles([]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [startIso, endIso, datesOk, locked, rental?.id]);
 
   const selectedVehicle = vehicles.find((v) => v.id === vehicleId);
   const vehicleUnavailable = !locked && datesOk && vehicleId !== "" && vehicles.length > 0 && !selectedVehicle;
 
+  // Se manda uno solo: el total acordado o el precio por día.
+  const price = fixedPrice
+    ? { baseAmount: agreedTotal === "" ? undefined : Number(agreedTotal) }
+    : { dailyRate: dailyRate === "" ? undefined : Number(dailyRate) };
+  const missingTotal = fixedPrice && agreedTotal === "";
+
   // Precio en vivo (no guarda nada).
   const quoteInput = useDebounced(
-    JSON.stringify({ vehicleId, startAt: startIso, endAt: endIso, dailyRate }),
+    JSON.stringify({ vehicleId, startAt: startIso, endAt: endIso, fixedPrice, dailyRate, agreedTotal }),
     400,
   );
   useEffect(() => {
-    if (locked || !datesOk || vehicleId === "") return setQuote(null);
+    if (locked || !datesOk || vehicleId === "" || missingTotal) {
+      setQuoteError(null);
+      return setQuote(null);
+    }
     let cancelled = false;
     api
       .post<Quote>("/rentals/quote", {
         vehicleId,
         startAt: startIso,
         endAt: endIso,
-        dailyRate: dailyRate === "" ? undefined : Number(dailyRate),
+        ...price,
       })
       .then((q) => {
         if (cancelled) return;
@@ -87,6 +107,12 @@ export function RentalForm({ rental, initialCustomer, initialVehicleId, onSaved 
     setVehicleId(id ? Number(id) : "");
     // Propone el precio del auto; quien carga lo puede cambiar.
     if (v) setDailyRate(String(v.dailyRate));
+  }
+
+  function changePriceMode(fixed: boolean) {
+    // Al pasar a total, arranca del importe que ya estaba calculado.
+    if (fixed && !fixedPrice && quote) setAgreedTotal(String(quote.baseAmount));
+    setFixedPrice(fixed);
   }
 
   async function submit(e: React.FormEvent) {
@@ -109,7 +135,7 @@ export function RentalForm({ rental, initialCustomer, initialVehicleId, onSaved 
           vehicleId,
           startAt: startIso,
           endAt: endIso,
-          dailyRate: dailyRate === "" ? undefined : Number(dailyRate),
+          ...price,
         };
     const firstPayment = Number(initialPayment) > 0 ? { initialPayment: Number(initialPayment), initialPaymentMethod } : {};
     try {
@@ -174,10 +200,24 @@ export function RentalForm({ rental, initialCustomer, initialVehicleId, onSaved 
         </Card>
 
         <Card title="Precio">
+          <div className="mb-4 flex flex-wrap gap-4 text-sm">
+            <label className="flex items-center gap-2">
+              <input type="radio" name="priceMode" disabled={locked} checked={!fixedPrice} onChange={() => changePriceMode(false)} /> Precio por día
+            </label>
+            <label className="flex items-center gap-2">
+              <input type="radio" name="priceMode" disabled={locked} checked={fixedPrice} onChange={() => changePriceMode(true)} /> Precio total
+            </label>
+          </div>
           <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="Precio por día" hint="Se propone el del auto; podés cambiarlo">
-              <Input type="number" min={0} step="0.01" disabled={locked} value={dailyRate} onChange={(e) => setDailyRate(e.target.value)} />
-            </Field>
+            {fixedPrice ? (
+              <Field label="Total del alquiler *" hint="Sin peajes ni otros cargos. No cambia si cambiás las fechas">
+                <Input type="number" min={0} step="0.01" required={!locked} disabled={locked} value={agreedTotal} onChange={(e) => setAgreedTotal(e.target.value)} />
+              </Field>
+            ) : (
+              <Field label="Precio por día" hint="Se propone el del auto; podés cambiarlo">
+                <Input type="number" min={0} step="0.01" disabled={locked} value={dailyRate} onChange={(e) => setDailyRate(e.target.value)} />
+              </Field>
+            )}
             {!rental && (
               <>
                 <Field label="Entrega inicial" hint="Queda registrada como el primer pago">
@@ -204,11 +244,11 @@ export function RentalForm({ rental, initialCustomer, initialVehicleId, onSaved 
       <div className="lg:sticky lg:top-4 lg:self-start">
         <Card title="Resumen">
           {locked && rental ? (
-            <Summary days={rental.days} dailyRate={rental.dailyRate} base={rental.baseAmount} extras={rental.extrasAmount} total={rental.total} currency={rental.currency} />
+            <Summary days={rental.days} fixedPrice={rental.fixedPrice} dailyRate={rental.dailyRate} base={rental.baseAmount} extras={rental.extrasAmount} total={rental.total} currency={rental.currency} />
           ) : quote ? (
-            <Summary days={quote.days} dailyRate={quote.dailyRate} base={quote.baseAmount} extras={quote.extrasAmount} total={quote.total} currency={quote.currency} />
+            <Summary days={quote.days} fixedPrice={quote.fixedPrice} dailyRate={quote.dailyRate} base={quote.baseAmount} extras={quote.extrasAmount} total={quote.total} currency={quote.currency} />
           ) : (
-            <p className="text-sm text-slate-500">{quoteError ?? "Elegí fechas y vehículo para ver el precio."}</p>
+            <p className="text-sm text-slate-500">{quoteError ?? (missingTotal ? "Poné el total del alquiler." : "Elegí fechas y vehículo para ver el precio.")}</p>
           )}
           <Button type="submit" className="mt-4 w-full" loading={saving} disabled={vehicleUnavailable}>
             {rental ? "Guardar cambios" : "Crear reserva"}
@@ -219,7 +259,7 @@ export function RentalForm({ rental, initialCustomer, initialVehicleId, onSaved 
   );
 }
 
-function Summary(p: { days: number; dailyRate: number; base: number; extras: number; total: number; currency: string }) {
+function Summary(p: { days: number; fixedPrice: boolean; dailyRate: number; base: number; extras: number; total: number; currency: string }) {
   const row = (label: string, value: string, strong = false) => (
     <div className={`flex justify-between py-1 text-sm ${strong ? "border-t border-slate-200 pt-2 text-base font-semibold" : ""}`}>
       <span>{label}</span>
@@ -228,10 +268,10 @@ function Summary(p: { days: number; dailyRate: number; base: number; extras: num
   );
   return (
     <div>
-      {row(`${p.days} día${p.days === 1 ? "" : "s"} × ${money(p.dailyRate, p.currency)}`, money(p.base, p.currency))}
+      {row(`${p.days} día${p.days === 1 ? "" : "s"}${p.fixedPrice ? " · precio total" : ` × ${money(p.dailyRate, p.currency)}`}`, money(p.base, p.currency))}
       {p.extras !== 0 && row("Cargos extra", money(p.extras, p.currency))}
       {row("Total", money(p.total, p.currency), true)}
-      <p className="mt-2 text-xs text-slate-500">Se cobra por bloques de 24 h desde el retiro.</p>
+      {!p.fixedPrice && <p className="mt-2 text-xs text-slate-500">Se cobra por bloques de 24 h desde el retiro.</p>}
     </div>
   );
 }

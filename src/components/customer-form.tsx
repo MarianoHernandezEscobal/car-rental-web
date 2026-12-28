@@ -11,6 +11,7 @@ type FormValues = Omit<Customer, "id" | "createdAt">;
 const EMPTY: FormValues = {
   firstName: "",
   lastName: "",
+  nickname: "",
   documentType: "CI",
   documentNumber: "",
   email: "",
@@ -27,8 +28,8 @@ const EMPTY: FormValues = {
 export function CustomerForm({ customer, onSaved }: { customer?: Customer; onSaved: (c: Customer) => void }) {
   const [values, setValues] = useState<FormValues>(() => {
     if (!customer) return EMPTY;
-    const { id: _id, createdAt: _c, ...rest } = customer;
-    return Object.fromEntries(Object.entries(rest).map(([k, v]) => [k, v ?? ""])) as FormValues;
+    // Solo los campos del formulario: la ficha trae además alquileres y documentos, y el backend rechaza lo que no conoce.
+    return Object.fromEntries((Object.keys(EMPTY) as (keyof FormValues)[]).map((k) => [k, customer[k] ?? ""])) as FormValues;
   });
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -62,6 +63,10 @@ export function CustomerForm({ customer, onSaved }: { customer?: Customer; onSav
         <Field label="Apellido *">
           <Input required value={values.lastName} onChange={set("lastName")} />
         </Field>
+        <Field label="Sobrenombre" hint="También sirve para buscarlo">
+          <Input maxLength={80} value={values.nickname ?? ""} onChange={set("nickname")} />
+        </Field>
+        <div className="hidden sm:block" />
         <Field label="Tipo de documento">
           <Select value={values.documentType} onChange={set("documentType")} options={options(DOCUMENT_TYPE)} />
         </Field>

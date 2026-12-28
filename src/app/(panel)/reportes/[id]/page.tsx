@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Suspense } from "react";
 import { RangeFilter, rangeQuery, SummaryStats, useRange } from "@/components/report";
-import { RentalStatusBadge } from "@/components/status";
+import { InvoicedBadge, RentalStatusBadge } from "@/components/status";
 import { Alert, Card, Empty, LinkButton, Loading, PageHeader, Table, Td } from "@/components/ui";
 import { api } from "@/lib/api";
 import { EXPENSE_TYPE, fmtDate, money, rentalCode } from "@/lib/format";
@@ -70,7 +70,9 @@ function Report() {
                       <Td className="whitespace-nowrap">{money(r.tolls, cur)}</Td>
                       <Td className="whitespace-nowrap">{money(r.total, cur)}</Td>
                       <Td className="whitespace-nowrap">{money(r.owed, cur)}</Td>
-                      <Td>{r.invoiced ? "Sí" : "No"}</Td>
+                      <Td>
+                        <InvoicedBadge invoiced={r.invoiced} />
+                      </Td>
                       <Td>
                         <RentalStatusBadge status={r.status} />
                       </Td>

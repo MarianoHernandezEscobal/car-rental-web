@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { VehicleStatusBadge } from "@/components/status";
 import { Alert, Empty, Input, LinkButton, Loading, PageHeader, Pagination, Select, Table, Td } from "@/components/ui";
+import { VehiclePhoto } from "@/components/vehicle-photo";
 import { api } from "@/lib/api";
 import { CATEGORY, money, options, TRANSMISSION, VEHICLE_STATUS } from "@/lib/format";
 import type { Paginated, Vehicle } from "@/lib/types";
@@ -49,12 +50,17 @@ export default function VehiclesPage() {
               {data.items.map((v) => (
                 <tr key={v.id} className="hover:bg-slate-50">
                   <Td>
-                    <Link href={`/vehiculos/${v.id}`} className="font-medium hover:underline">
-                      {v.brand} {v.model} {v.year}
-                    </Link>
-                    <p className="text-xs text-slate-500">
-                      {TRANSMISSION[v.transmission]} · {v.seats} plazas{v.color ? ` · ${v.color}` : ""}
-                    </p>
+                    <div className="flex items-center gap-3">
+                      <VehiclePhoto vehicle={v} className="h-12 w-16" />
+                      <div>
+                        <Link href={`/vehiculos/${v.id}`} className="font-medium hover:underline">
+                          {v.brand} {v.model} {v.year}
+                        </Link>
+                        <p className="text-xs text-slate-500">
+                          {TRANSMISSION[v.transmission]} · {v.seats} plazas{v.color ? ` · ${v.color}` : ""}
+                        </p>
+                      </div>
+                    </div>
                   </Td>
                   <Td className="font-mono">{v.plate}</Td>
                   <Td>{CATEGORY[v.category]}</Td>
