@@ -25,7 +25,7 @@ export default function VehiclesPage() {
   return (
     <>
       <PageHeader title="Vehículos" actions={<LinkButton href="/vehiculos/nuevo">Nuevo vehículo</LinkButton>} />
-      <div className="mb-4 flex flex-wrap gap-2">
+      <div className="mb-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
         <Input
           placeholder="Buscar por matrícula, marca o modelo…"
           value={search}
@@ -33,10 +33,10 @@ export default function VehiclesPage() {
             setSearch(e.target.value);
             setPage(1);
           }}
-          className="max-w-xs"
+          className="col-span-2 sm:max-w-xs"
         />
-        <Select className="w-auto" value={status} onChange={(e) => (setStatus(e.target.value), setPage(1))} options={options(VEHICLE_STATUS)} placeholder="Todos los estados" />
-        <Select className="w-auto" value={category} onChange={(e) => (setCategory(e.target.value), setPage(1))} options={options(CATEGORY)} placeholder="Todas las categorías" />
+        <Select className="sm:w-auto" value={status} onChange={(e) => (setStatus(e.target.value), setPage(1))} options={options(VEHICLE_STATUS)} placeholder="Todos los estados" />
+        <Select className="sm:w-auto" value={category} onChange={(e) => (setCategory(e.target.value), setPage(1))} options={options(CATEGORY)} placeholder="Todas las categorías" />
       </div>
       {error && <Alert>{error}</Alert>}
       {loading && !data ? (

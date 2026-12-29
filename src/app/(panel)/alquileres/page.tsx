@@ -40,16 +40,16 @@ function RentalsList() {
   return (
     <>
       <PageHeader title="Alquileres" actions={<LinkButton href="/alquileres/nuevo">Nuevo alquiler</LinkButton>} />
-      <div className="mb-4 flex flex-wrap items-end gap-2">
+      <div className="mb-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-end">
         <Input
           placeholder="Cliente, documento, matrícula o código…"
           value={search}
           onChange={(e) => reset(setSearch)(e.target.value)}
-          className="max-w-xs"
+          className="col-span-2 sm:max-w-xs"
         />
-        <Select className="w-auto" value={status} onChange={(e) => reset(setStatus)(e.target.value)} options={options(RENTAL_STATUS)} placeholder="Todos los estados" />
+        <Select className="sm:w-auto" value={status} onChange={(e) => reset(setStatus)(e.target.value)} options={options(RENTAL_STATUS)} placeholder="Todos los estados" />
         <Select
-          className="w-auto"
+          className="sm:w-auto"
           value={invoiced}
           onChange={(e) => reset(setInvoiced)(e.target.value)}
           options={[
@@ -58,11 +58,11 @@ function RentalsList() {
           ]}
           placeholder="Facturados y sin facturar"
         />
-        <label className="flex items-center gap-1 text-sm text-slate-600">
-          Desde <Input type="date" className="w-auto" value={from} onChange={(e) => reset(setFrom)(e.target.value)} />
+        <label className="flex min-w-0 flex-col gap-1 text-sm text-slate-600 sm:flex-row sm:items-center">
+          Desde <Input type="date" className="sm:w-auto" value={from} onChange={(e) => reset(setFrom)(e.target.value)} />
         </label>
-        <label className="flex items-center gap-1 text-sm text-slate-600">
-          Hasta <Input type="date" className="w-auto" value={to} onChange={(e) => reset(setTo)(e.target.value)} />
+        <label className="flex min-w-0 flex-col gap-1 text-sm text-slate-600 sm:flex-row sm:items-center">
+          Hasta <Input type="date" className="sm:w-auto" value={to} onChange={(e) => reset(setTo)(e.target.value)} />
         </label>
       </div>
       {error && <Alert>{error}</Alert>}

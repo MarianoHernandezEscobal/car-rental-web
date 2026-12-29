@@ -80,7 +80,7 @@ export default function VehiclePage() {
           ) : (
             <div className="grid gap-6 md:grid-cols-[260px_1fr]">
               <VehiclePhotoEditor vehicle={v} onChange={reload} />
-              <dl className="grid content-start gap-4 sm:grid-cols-3">
+              <dl className="grid grid-cols-2 content-start gap-4 sm:grid-cols-3">
                 <Info label="Categoría">{CATEGORY[v.category]}</Info>
                 <Info label="Transmisión">{TRANSMISSION[v.transmission]}</Info>
                 <Info label="Combustible">{FUEL[v.fuel]}</Info>
@@ -89,7 +89,7 @@ export default function VehiclePage() {
                 <Info label="Kilometraje">{v.mileage.toLocaleString("es-UY")} km</Info>
                 <Info label="Precio por día">{money(v.dailyRate)}</Info>
                 {v.notes && (
-                  <div className="sm:col-span-3">
+                  <div className="col-span-2 sm:col-span-3">
                     <Info label="Notas">
                       <span className="whitespace-pre-wrap">{v.notes}</span>
                     </Info>

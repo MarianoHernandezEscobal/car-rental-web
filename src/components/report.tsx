@@ -39,12 +39,12 @@ export function RangeFilter({ range, onChange, excelPath }: { range: Range; onCh
 
   return (
     <div className="mb-4 flex flex-col gap-2">
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="flex items-center gap-1 text-sm text-slate-600">
-          Desde <Input type="date" className="w-auto" value={range.from} onChange={(e) => onChange({ ...range, from: e.target.value })} />
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
+        <label className="flex min-w-0 flex-col gap-1 text-sm text-slate-600 sm:flex-row sm:items-center">
+          Desde <Input type="date" className="sm:w-auto" value={range.from} onChange={(e) => onChange({ ...range, from: e.target.value })} />
         </label>
-        <label className="flex items-center gap-1 text-sm text-slate-600">
-          Hasta <Input type="date" className="w-auto" value={range.to} onChange={(e) => onChange({ ...range, to: e.target.value })} />
+        <label className="flex min-w-0 flex-col gap-1 text-sm text-slate-600 sm:flex-row sm:items-center">
+          Hasta <Input type="date" className="sm:w-auto" value={range.to} onChange={(e) => onChange({ ...range, to: e.target.value })} />
         </label>
         <Button variant="ghost" onClick={() => onChange(thisMonth())}>
           Este mes
@@ -52,7 +52,7 @@ export function RangeFilter({ range, onChange, excelPath }: { range: Range; onCh
         <Button variant="ghost" onClick={() => onChange({ from: "", to: "" })}>
           Todo
         </Button>
-        <Button variant="secondary" className="ml-auto" onClick={download} loading={busy}>
+        <Button variant="secondary" className="col-span-2 sm:ml-auto" onClick={download} loading={busy}>
           Descargar Excel
         </Button>
       </div>
@@ -76,9 +76,9 @@ export function SummaryStats({ summary: s, currency }: { summary: ReportSummary;
     <div className="mb-4">
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {stats.map(([label, value, className]) => (
-          <div key={label} className="rounded-lg border border-slate-200 bg-white p-4">
+          <div key={label} className="rounded-lg border border-slate-200 bg-white p-3 sm:p-4">
             <p className="text-xs uppercase text-slate-500">{label}</p>
-            <p className={`mt-1 text-xl font-semibold ${className ?? ""}`}>{value}</p>
+            <p className={`mt-1 text-lg sm:text-xl font-semibold ${className ?? ""}`}>{value}</p>
           </div>
         ))}
       </div>

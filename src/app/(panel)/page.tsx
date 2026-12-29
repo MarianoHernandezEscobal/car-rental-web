@@ -50,7 +50,7 @@ export default function DashboardPage() {
         <Stat tone="rose" label="Falta cobrar" value={money(stats.owed, currency)} />
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card tone="orange" title={`↗ Salidas de hoy (${data.pickups.length})`}>
           <RentalList tone="orange" rentals={data.pickups} when={(r) => r.startAt} empty="No hay entregas pendientes hoy." overdueText="Atrasada" />
         </Card>
@@ -107,7 +107,7 @@ function Amount({ label, value, className }: { label: string; value: string; cla
   return (
     <div className={`rounded-md px-2 py-1.5 ${className}`}>
       <p className="text-xs">{label}</p>
-      <p className="text-sm font-semibold">{value}</p>
+      <p className="text-xs font-semibold sm:text-sm">{value}</p>
     </div>
   );
 }
@@ -122,9 +122,9 @@ const STAT: Record<Tone, string> = {
 
 function Stat({ tone, label, value }: { tone: Tone; label: string; value: React.ReactNode }) {
   return (
-    <div className={`rounded-lg border border-l-4 border-slate-200 bg-white p-4 ${STAT[tone]}`}>
+    <div className={`rounded-lg border border-l-4 border-slate-200 bg-white p-3 sm:p-4 ${STAT[tone]}`}>
       <p className="text-xs uppercase text-slate-500">{label}</p>
-      <p className="mt-1 text-xl font-semibold">{value}</p>
+      <p className="mt-1 text-lg sm:text-xl font-semibold">{value}</p>
     </div>
   );
 }

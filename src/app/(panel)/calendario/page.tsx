@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { RentalForm } from "@/components/rental-form";
-import { Alert, Button, Loading, Modal, PageHeader, Select } from "@/components/ui";
+import { Alert, Button, Input, Loading, Modal, PageHeader, Select } from "@/components/ui";
 import { VehiclePhoto } from "@/components/vehicle-photo";
 import { api } from "@/lib/api";
 import { addDays, CATEGORY, fmtDateTime, localDay, RENTAL_STATUS, RENTAL_STATUS_COLOR, rentalCode, toInputDateTime } from "@/lib/format";
@@ -14,7 +14,6 @@ type CalendarData = { from: string; to: string; vehicles: Vehicle[]; rentals: Re
 
 const WEEKDAYS = ["Do", "Lu", "Ma", "Mi", "Ju", "Vi", "Sá"];
 const DAY_WIDTH = 44; // px por día
-const NAME_WIDTH = 230; // px de la columna de vehículos
 const DAY_MS = 86_400_000;
 
 type NewRental = { vehicle?: Vehicle; start?: string; end?: string };
@@ -52,24 +51,26 @@ export default function CalendarPage() {
         actions={<Button onClick={() => setCreating({})}>Nuevo alquiler</Button>}
       />
 
-      <div className="mb-4 flex flex-wrap items-center gap-2">
-        <Button variant="secondary" onClick={() => setFrom(addDays(from, -7))}>
+      <div className="mb-4 grid grid-cols-6 items-center gap-2 md:flex md:flex-wrap">
+        <Button variant="secondary" className="col-span-2" onClick={() => setFrom(addDays(from, -7))}>
           ← Semana
         </Button>
-        <Button variant="secondary" onClick={() => setFrom(addDays(today, -2))}>
+        <Button variant="secondary" className="col-span-2" onClick={() => setFrom(addDays(today, -2))}>
           Hoy
         </Button>
-        <Button variant="secondary" onClick={() => setFrom(addDays(from, 7))}>
+        <Button variant="secondary" className="col-span-2" onClick={() => setFrom(addDays(from, 7))}>
           Semana →
         </Button>
-        <input
+        <Input
           type="date"
+          aria-label="Ver desde"
           value={from}
           onChange={(e) => e.target.value && setFrom(e.target.value)}
-          className="rounded-md border border-slate-300 px-2 py-1.5 text-sm"
+          className="col-span-3 md:w-auto"
         />
         <Select
-          className="w-auto"
+          className="col-span-3 md:w-auto"
+          aria-label="Cuánto mostrar"
           value={span}
           onChange={(e) => setSpan(Number(e.target.value))}
           options={[
@@ -79,7 +80,7 @@ export default function CalendarPage() {
             { value: 62, label: "2 meses" },
           ]}
         />
-        <div className="ml-auto flex flex-wrap gap-3 text-xs">
+        <div className="col-span-6 flex flex-wrap gap-3 text-xs md:ml-auto">
           {(["RESERVED", "ACTIVE", "COMPLETED"] as const).map((s) => (
             <span key={s} className="flex items-center gap-1">
               <span className={`inline-block h-3 w-3 rounded border ${RENTAL_STATUS_COLOR[s]}`} /> {RENTAL_STATUS[s]}
@@ -92,11 +93,13 @@ export default function CalendarPage() {
       {loading && !data ? (
         <Loading />
       ) : (
-        <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-          <div style={{ minWidth: NAME_WIDTH + span * DAY_WIDTH }}>
+        // En el celular el nombre del auto va arriba de su fila, así los días usan todo el ancho.
+        // La altura limitada ahí deja los días siempre a la vista al bajar.
+        <div className="overflow-auto overscroll-x-contain rounded-lg border border-slate-200 bg-white max-md:max-h-[80dvh]">
+          <div className="w-max min-w-full">
             {/* Encabezado de días */}
-            <div className="sticky top-0 z-10 flex border-b border-slate-200 bg-slate-50 text-xs">
-              <div style={{ width: NAME_WIDTH }} className="sticky left-0 z-20 shrink-0 border-r border-slate-200 bg-slate-50 px-3 py-2 font-medium text-slate-500">
+            <div className="sticky top-0 z-20 flex border-b border-slate-200 bg-slate-50 text-xs">
+              <div className="sticky left-0 z-20 hidden w-[230px] shrink-0 border-r border-slate-200 bg-slate-50 px-3 py-2 font-medium text-slate-500 md:block">
                 Vehículo
               </div>
               {days.map((d) => {
@@ -117,13 +120,12 @@ export default function CalendarPage() {
             </div>
 
             {(data?.vehicles ?? []).map((v) => (
-              <div key={v.id} className="flex border-b border-slate-100 last:border-b-0">
+              <div key={v.id} className="border-b border-slate-200 last:border-b-0 md:flex md:border-slate-100">
                 <Link
                   href={`/vehiculos/${v.id}`}
-                  style={{ width: NAME_WIDTH }}
-                  className="sticky left-0 z-10 flex shrink-0 items-center gap-3 border-r border-slate-200 bg-white px-3 hover:bg-slate-50"
+                  className="sticky left-0 z-10 flex w-fit max-w-[80vw] shrink-0 items-center gap-3 bg-white px-3 pt-2 hover:bg-slate-50 md:w-[230px] md:border-r md:border-slate-200 md:pt-0"
                 >
-                  <VehiclePhoto vehicle={v} className="h-12 w-16" />
+                  <VehiclePhoto vehicle={v} className="h-9 w-12 md:h-12 md:w-16" />
                   <div className="min-w-0">
                     <p className="truncate text-sm font-medium">
                       {v.brand} {v.model}
@@ -134,7 +136,7 @@ export default function CalendarPage() {
                     </p>
                   </div>
                 </Link>
-                <div className="relative" style={{ width: span * DAY_WIDTH, height: 64 }}>
+                <div className="relative h-14 md:h-16" style={{ width: span * DAY_WIDTH }}>
                   {/* Grilla */}
                   <div className="absolute inset-0 flex">
                     {days.map((d) => (
@@ -162,9 +164,10 @@ export default function CalendarPage() {
                         href={`/alquileres/${r.id}`}
                         title={`${rentalCode(r.id)} · ${r.customer.firstName} ${r.customer.lastName}${r.customer.nickname ? ` “${r.customer.nickname}”` : ""}\n${fmtDateTime(r.startAt)} → ${fmtDateTime(r.endAt)}\n${RENTAL_STATUS[r.status]}`}
                         style={{ left, width }}
-                        className={`absolute top-4 flex h-8 items-center overflow-hidden rounded border px-2 text-xs font-medium shadow-sm hover:brightness-95 ${RENTAL_STATUS_COLOR[r.status]}`}
+                        className={`absolute top-2.5 flex h-9 items-center overflow-clip rounded md:top-4 md:h-8 border px-2 text-xs font-medium shadow-sm hover:brightness-95 ${RENTAL_STATUS_COLOR[r.status]}`}
                       >
-                        <span className="truncate">
+                        {/* sticky: si el alquiler empezó antes, el nombre sigue a la vista al deslizar. */}
+                        <span className="sticky left-2 truncate md:left-[238px]">
                           {r.customer.firstName} {r.customer.lastName}
                         </span>
                       </Link>

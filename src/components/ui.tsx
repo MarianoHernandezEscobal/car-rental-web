@@ -2,7 +2,7 @@
 
 import { createPortal } from "react-dom";
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { Children, cloneElement, isValidElement, useEffect, useRef } from "react";
 
 const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(" ");
 
@@ -26,7 +26,7 @@ export function Button({
       {...props}
       disabled={props.disabled || loading}
       className={cx(
-        "inline-flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition disabled:cursor-not-allowed disabled:opacity-50",
+        "inline-flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition max-sm:min-h-10 disabled:cursor-not-allowed disabled:opacity-50",
         BTN[variant],
         className,
       )}
@@ -51,15 +51,16 @@ export function LinkButton({
   return (
     <Link
       href={href}
-      className={cx("inline-flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition", BTN[variant], className)}
+      className={cx("inline-flex items-center justify-center gap-2 rounded-md px-3 py-2 text-sm font-medium transition max-sm:min-h-10", BTN[variant], className)}
     >
       {children}
     </Link>
   );
 }
 
+// text-base en el celular: con letra más chica, el iPhone hace zoom solo al tocar un campo.
 const inputClass =
-  "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm outline-none focus:border-slate-500 focus:ring-2 focus:ring-slate-200 disabled:bg-slate-100";
+  "w-full min-w-0 rounded-md border border-slate-300 bg-white px-3 py-2 text-base outline-none sm:text-sm focus:border-slate-500 focus:ring-2 focus:ring-slate-200 disabled:bg-slate-100";
 
 export function Input(props: React.InputHTMLAttributes<HTMLInputElement>) {
   return <input {...props} className={cx(inputClass, props.className)} />;
@@ -111,12 +112,12 @@ export function Card({ title, actions, children, className, tone }: { title?: Re
   return (
     <section className={cx("rounded-lg border bg-white", t ? t.card : "border-slate-200", className)}>
       {(title || actions) && (
-        <header className={cx("flex items-center justify-between gap-2 rounded-t-md border-b px-4 py-3", t ? t.header : "border-slate-100")}>
+        <header className={cx("flex items-center justify-between gap-2 rounded-t-md border-b px-3 py-3 sm:px-4", t ? t.header : "border-slate-100")}>
           {title && <h2 className={cx("font-semibold", t ? t.title : "text-slate-800")}>{title}</h2>}
           {actions}
         </header>
       )}
-      <div className="p-4">{children}</div>
+      <div className="p-3 sm:p-4">{children}</div>
     </section>
   );
 }
@@ -132,7 +133,7 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
         <h1 className="text-2xl font-semibold text-slate-900">{title}</h1>
         {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
       </div>
-      {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
+      {actions && <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:*:grow">{actions}</div>}
     </div>
   );
 }
@@ -166,11 +167,12 @@ export function Empty({ children }: { children: React.ReactNode }) {
   return <p className="py-8 text-center text-sm text-slate-500">{children}</p>;
 }
 
+/** En el celular cada fila se ve como una ficha, con el título de cada columna al lado del dato. */
 export function Table({ head, children }: { head: React.ReactNode[]; children: React.ReactNode }) {
   return (
     <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-      <table className="w-full text-left text-sm">
-        <thead className="border-b border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
+      <table className="w-full text-left text-sm max-sm:block">
+        <thead className="border-b max-sm:hidden border-slate-200 bg-slate-50 text-xs uppercase text-slate-500">
           <tr>
             {head.map((h, i) => (
               <th key={i} className="whitespace-nowrap px-3 py-2 font-medium">
@@ -179,14 +181,31 @@ export function Table({ head, children }: { head: React.ReactNode[]; children: R
             ))}
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">{children}</tbody>
+        <tbody className="divide-y divide-slate-200 max-sm:block sm:divide-slate-100">
+          {Children.map(children, (row) => (isValidElement<RowProps>(row) ? labelCells(row, head) : row))}
+        </tbody>
       </table>
     </div>
   );
 }
 
-export const Td = ({ children, className }: { children?: React.ReactNode; className?: string }) => (
-  <td className={cx("px-3 py-2 align-middle", className)}>{children}</td>
+type RowProps = { className?: string; children?: React.ReactNode };
+type TdProps = { children?: React.ReactNode; className?: string; label?: React.ReactNode };
+
+/** Le pasa a cada celda el título de su columna. La primera es el encabezado de la ficha: tocarla en cualquier parte abre su link. */
+function labelCells(row: React.ReactElement<RowProps>, head: React.ReactNode[]) {
+  return cloneElement(
+    row,
+    { className: cx("max-sm:relative max-sm:block max-sm:py-2 max-sm:[&>td:first-child_a]:after:absolute max-sm:[&>td:first-child_a]:after:inset-0", row.props.className) },
+    Children.map(row.props.children, (cell, i) => (i > 0 && isValidElement<TdProps>(cell) ? cloneElement(cell, { label: head[i] }) : cell)),
+  );
+}
+
+export const Td = ({ children, className, label }: TdProps) => (
+  <td className={cx("px-3 py-2 align-middle max-sm:flex max-sm:justify-between max-sm:gap-4 max-sm:py-1", className)}>
+    {label && <span className="shrink-0 font-sans font-normal text-slate-500 sm:hidden">{label}</span>}
+    <div className={cx("min-w-0 wrap-anywhere sm:contents", label ? "text-right" : "max-sm:text-base")}>{children}</div>
+  </td>
 );
 
 export function Pagination({ page, limit, total, onChange }: { page: number; limit: number; total: number; onChange: (p: number) => void }) {
@@ -232,18 +251,18 @@ export function Modal({ title, open, onClose, wide, children }: { title: string;
   // React propaga los eventos igual a través del portal: se frena el submit para no enviar también ese otro.
   return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-4 pt-20"
+      className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40 p-2 sm:p-4 sm:pt-20"
       onMouseDown={wide ? undefined : onClose}
       onSubmit={(e) => e.stopPropagation()}
     >
       <div className={cx("w-full rounded-lg bg-white shadow-xl", wide ? "max-w-6xl" : "max-w-lg")} onMouseDown={(e) => e.stopPropagation()}>
-        <header className="flex items-center justify-between border-b px-4 py-3">
+        <header className="flex items-center justify-between gap-3 border-b px-3 py-3 sm:px-4">
           <h2 className="font-semibold">{title}</h2>
-          <button type="button" onClick={onClose} className="text-xl leading-none text-slate-400 hover:text-slate-700" aria-label="Cerrar">
+          <button type="button" onClick={onClose} className="-m-2 p-2 text-2xl leading-none text-slate-500 hover:text-slate-700" aria-label="Cerrar">
             ×
           </button>
         </header>
-        <div className="p-4">{children}</div>
+        <div className="p-3 sm:p-4">{children}</div>
       </div>
     </div>,
     document.body,

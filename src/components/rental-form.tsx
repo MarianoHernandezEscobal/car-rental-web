@@ -151,7 +151,7 @@ export function RentalForm({ rental, initialCustomer, initialVehicleId, initialS
   }
 
   return (
-    <form onSubmit={submit} className="grid gap-4 lg:grid-cols-3">
+    <form onSubmit={submit} className="grid grid-cols-1 gap-4 lg:grid-cols-3">
       <div className="flex flex-col gap-4 lg:col-span-2">
         {error && <Alert>{error}</Alert>}
         {locked && <Alert kind="info">El auto ya fue entregado: solo se pueden cambiar los lugares, las notas y si está facturado.</Alert>}
